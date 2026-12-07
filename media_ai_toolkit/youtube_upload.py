@@ -1,9 +1,4 @@
-"""
-clipper/uploader.py — Auto-uploader for YouTube Shorts & Social Media.
-
-Supports direct YouTube Data API v3 uploads (with OAuth) and staging
-clips with viral titles, descriptions, and hashtags.
-"""
+"""media_ai_toolkit.youtube_upload — YouTube Data API v3 resumable + multipart fallback uploader."""
 
 import os
 import ssl
@@ -98,7 +93,6 @@ def upload_to_youtube(
         Path(default_token_name),
         Path.cwd() / default_token_name,
         base_dir / default_token_name,
-        base_dir / "video-clipper" / default_token_name,
     ])
 
     found_path = None
@@ -125,10 +119,8 @@ def upload_to_youtube(
                         f"Failed to refresh YouTube OAuth token: {refresh_err}. "
                         "Please run 'python setup_youtube.py' to re-authenticate."
                     ) from refresh_err
-                tmp_tok = found_path.with_suffix(".tmp")
-                with open(tmp_tok, "w", encoding="utf-8") as f:
-                    f.write(creds.to_json())
-                os.replace(tmp_tok, found_path)
+                from media_ai_toolkit.io_utils import atomic_write_json
+                atomic_write_json(found_path, json.loads(creds.to_json()))
 
         if not creds.valid:
             return {

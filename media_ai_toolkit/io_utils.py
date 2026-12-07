@@ -95,8 +95,8 @@ def probe_video(video_path: str) -> dict:
     }
 
 
-def download_video_from_url(url: str, output_dir: str | Path = "./downloads", min_free_mb: int = 300) -> str:
-    """Download a video via yt-dlp inside an isolated staging subfolder."""
+def download_video_from_url(url: str, output_dir: str | Path = "./downloads", min_free_mb: int = 300, fetch_metadata: bool = True) -> str:
+    """Download a video via yt-dlp inside an isolated staging subfolder (and optionally save YouTube metadata sidecar)."""
     clean_url = (url or "").strip()
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -107,6 +107,12 @@ def download_video_from_url(url: str, output_dir: str | Path = "./downloads", mi
         vid_id = id_match.group(1)
         for existing in out_dir.glob(f"{vid_id}*.mp4"):
             if existing.is_file() and not existing.name.endswith((".temp.mp4", ".part")) and existing.stat().st_size > 1_000_000:
+                if fetch_metadata and not (out_dir / f"{vid_id}_meta.json").exists():
+                    try:
+                        from media_ai_toolkit.youtube_meta import fetch_youtube_metadata
+                        fetch_youtube_metadata(clean_url, timeout=15, save_sidecar_dir=str(out_dir))
+                    except Exception:
+                        pass
                 return str(existing.resolve())
 
     stage_dir = out_dir / f".dl_{uuid.uuid4().hex[:8]}"
@@ -140,6 +146,12 @@ def download_video_from_url(url: str, output_dir: str | Path = "./downloads", mi
         final_dest = out_dir / staged_file.name
         if not (final_dest.exists() and final_dest.stat().st_size > 1000):
             shutil.move(str(staged_file), str(final_dest))
+        if fetch_metadata and id_match:
+            try:
+                from media_ai_toolkit.youtube_meta import fetch_youtube_metadata
+                fetch_youtube_metadata(clean_url, timeout=15, save_sidecar_dir=str(out_dir))
+            except Exception:
+                pass
         return str(final_dest.resolve())
     finally:
         shutil.rmtree(stage_dir, ignore_errors=True)

@@ -68,6 +68,40 @@ class TestToolkit(unittest.TestCase):
             self.assertTrue(res["success"])
             self.assertEqual(res["video_id"], "vid123")
 
+    def test_end_to_end_pipeline_integration(self):
+        import subprocess
+        import media_ai_toolkit as mat
+        if not mat.check_ffmpeg():
+            self.skipTest("FFmpeg not available")
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            vid = td_p / "dQw4w9WgXcQ_sample.mp4"
+            subprocess.run([
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-f", "lavfi", "-i", "testsrc=duration=4:size=320x240:rate=15",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(vid),
+            ], check=True, timeout=20)
+            # Write sidecar YouTube metadata to verify automatic sidecar loading + alignment
+            mat.atomic_write_json(td_p / "dQw4w9WgXcQ_meta.json", {
+                "success": True,
+                "video_id": "dQw4w9WgXcQ",
+                "title": "Sample Talk",
+                "chapters": [{"start": 0.0, "end": 4.0, "title": "Main Idea", "skippable": False}],
+                "heatmap": [{"start_time": 0.5, "end_time": 3.5, "value": 0.9}],
+                "hotspots": [{"start": 0.5, "end": 3.5, "score": 0.9}],
+                "tags": ["talk"], "categories": ["Education"],
+            })
+            analysis = mat.analyze_media(str(vid))
+            self.assertGreater(analysis["duration"], 3.0)
+            self.assertTrue(analysis["youtube_metadata"]["success"])
+            clips = mat.plan_clips(analysis, num_clips=2, min_dur=1.5, max_dur=4.0)
+            self.assertGreaterEqual(len(clips), 1)
+            assets = mat.prepare_clip_assets(str(vid), clips[0], td_p / "assets")
+            self.assertIn(assets["framing"], ("blur", "wide", "split"))
+            self.assertTrue(pathlib.Path(assets["subtitle_path"]).exists())
+            self.assertIn("#Shorts", assets["youtube_metadata"]["title"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
