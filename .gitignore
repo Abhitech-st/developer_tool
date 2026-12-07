@@ -1,0 +1,15 @@
+# Environment & Secrets
+.env
+*.env
+client_secret.json
+youtube_token.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/

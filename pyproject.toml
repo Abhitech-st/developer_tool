@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-ai-toolkit"
+version = "0.1.0"
+description = "Reusable Python tools for media IO, YouTube metadata/heatmaps, resilient LLM JSON parsing, low-RAM audio analysis, CPU face-tracking, ASS karaoke subtitles, and YouTube Data API uploads."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python>=4.8",
+    "soundfile>=0.12",
+    "yt-dlp>=2024.1.0",
+    "google-genai>=1.0.0",
+    "google-api-python-client>=2.100.0",
+    "google-auth>=2.20.0",
+    "google-auth-httplib2>=0.2.0",
+    "httplib2>=0.22.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["media_ai_toolkit*"]
